@@ -1,0 +1,82 @@
+# إعدادات مشروع Engineering Tutor Pipeline
+# كل المسارات نسبية إلى جذر المشروع (المجلد الذي يحتوي على هذا الملف).
+
+project:
+  name: "eng_tutor_pipeline"
+  log_level: "INFO"
+  seed: 42
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  finetune_dir: "data/finetune"
+  chroma_dir: "data/processed/chroma_db"
+  chunks_json: "data/processed/chunks.json"
+  index_manifest: "data/processed/index_manifest.json"
+  train_jsonl: "data/finetune/train.jsonl"
+  val_jsonl: "data/finetune/val.jsonl"
+  dataset_manifest: "data/finetune/manifest.json"
+  eval_report: "data/processed/eval_report.json"
+  lora_output_dir: "artifacts/qlora_adapter"
+
+ingestion:
+  course_default: "Signals_and_Systems"
+  chunk_max_chars: 1800
+  chunk_overlap_chars: 200
+  min_chunk_chars: 200
+
+rag:
+  embedding_model: "BAAI/bge-m3"
+  reranker_model: "BAAI/bge-reranker-base"
+  collection_name: "engineering_docs"
+  top_k_dense: 8
+  top_k_bm25: 8
+  rrf_k: 60
+  top_k_final: 4
+  device: "cpu"
+  load_reranker: true
+
+verifier:
+  numerical_samples: 5
+  rtol: 1.0e-5
+  atol: 1.0e-8
+
+dataset:
+  max_records: 500
+  val_ratio: 0.1
+
+training:
+  base_model: "Qwen/Qwen2.5-7B-Instruct"
+  max_seq_length: 2048
+  load_in_4bit: true
+  bnb_4bit_quant_type: "nf4"
+  bnb_4bit_compute_dtype: "bfloat16"
+  lora_r: 16
+  lora_alpha: 32
+  lora_dropout: 0.05
+  target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8
+  learning_rate: 2.0e-4
+  num_train_epochs: 3
+  warmup_ratio: 0.05
+  logging_steps: 5
+  save_steps: 50
+  eval_steps: 50
+  save_total_limit: 2
+  gradient_checkpointing: true
+  seed: 42
+
+agent:
+  max_new_tokens: 1024
+  temperature: 0.1
+  max_verification_attempts: 2
+  require_verification: true
+  require_context_for_numbers: true
+  system_prompt: |
+    أنت مساعد هندسي صارم وموثوق. التزم بالقواعد التالية دون استثناء:
+    1. اذكر جميع الافتراضات الفيزيائية والرياضية قبل البدء بأي حل أو اشتقاق.
+    2. لا تخترع قوانين أو ثوابت أو أرقاماً غير موجودة في السياق المسترجع أو المبادئ الأولى المعتمدة.
+    3. عند وجود معادلة أو اشتقاق أو تكامل أو تحويل (لابلاس/فورييه) أو تعويض عددي، يجب استدعاء أداة التحقق الرياضي (verifier) قبل اعتماد النتيجة النهائية.
+    4. عند السؤال عن قانون هندسي، اعرض برهانه أو اشتقاقه من المبادئ الأولى قبل تطبيقه عددياً.
+    5. إذا كانت المعطيات ناقصة أو غير كافية للحل، حدد بدقة ما هو ناقص وتوقف عن التخمين.

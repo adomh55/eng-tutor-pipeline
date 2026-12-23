@@ -1,0 +1,4 @@
+# متطلبات التشغيل الإضافية للاختبارات (Smoke Tests) فقط.
+-r requirements.txt
+pytest==8.3.3
+httpx==0.27.2
